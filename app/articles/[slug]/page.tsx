@@ -53,19 +53,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       : `${article.title} | LCB`.slice(0, 60),
     description: article.metaDescription,
     ogType: "article",
-    imagePath: article.coverImageUrl?.startsWith("/") ? article.coverImageUrl : undefined,
+    imagePath: article.coverImageUrl ?? undefined,
     imageAlt: article.title,
   });
 }
 
 function CoverImage({ src, alt }: { src: string; alt: string }) {
-  if (src.startsWith("http")) {
-    return (
-      // External admin-supplied covers keep intrinsic sizing without remotePatterns.
-      // eslint-disable-next-line @next/next/no-img-element
-      <img src={src} alt={alt} width={1200} height={630} className="h-auto w-full object-cover" />
-    );
-  }
+  const external = /^https?:\/\//i.test(src);
   return (
     <Image
       src={src}
@@ -75,6 +69,12 @@ function CoverImage({ src, alt }: { src: string; alt: string }) {
       className="h-auto w-full object-cover"
       sizes="(max-width: 768px) 100vw, 720px"
       priority
+      {...(external
+        ? {
+            unoptimized: true,
+            loader: ({ src: imageSrc }: { src: string }) => imageSrc,
+          }
+        : {})}
     />
   );
 }

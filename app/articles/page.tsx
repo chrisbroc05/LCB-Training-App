@@ -64,6 +64,12 @@ export default async function ArticlesIndexPage() {
                         fill
                         className="object-cover"
                         sizes="(max-width: 768px) 100vw, 720px"
+                        {...(/^https?:\/\//i.test(article.coverImageUrl)
+                          ? {
+                              unoptimized: true,
+                              loader: ({ src }: { src: string }) => src,
+                            }
+                          : {})}
                       />
                     </div>
                   ) : null}

@@ -33,6 +33,18 @@ export function publicOgImageUrl() {
   return absolutePublicUrl(PUBLIC_OG_IMAGE_PATH);
 }
 
+/** Accept local paths (/images/...) or absolute http(s) cover URLs. */
+export function resolvePublicImageUrl(pathOrUrl?: string | null) {
+  const trimmed = pathOrUrl?.trim() || "";
+  if (!trimmed) {
+    return publicOgImageUrl();
+  }
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed;
+  }
+  return absolutePublicUrl(trimmed);
+}
+
 export type PublicPageSeoInput = {
   path: string;
   title: string;
@@ -46,7 +58,7 @@ export type PublicPageSeoInput = {
 
 export function buildPublicPageMetadata(input: PublicPageSeoInput): Metadata {
   const canonical = absolutePublicUrl(input.path);
-  const imageUrl = absolutePublicUrl(input.imagePath ?? PUBLIC_OG_IMAGE_PATH);
+  const imageUrl = resolvePublicImageUrl(input.imagePath);
   const imageWidth = input.imageWidth ?? PUBLIC_OG_IMAGE_WIDTH;
   const imageHeight = input.imageHeight ?? PUBLIC_OG_IMAGE_HEIGHT;
   const imageAlt = input.imageAlt ?? PUBLIC_OG_IMAGE_ALT;

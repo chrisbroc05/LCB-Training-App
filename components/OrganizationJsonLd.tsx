@@ -19,6 +19,7 @@ export default function OrganizationJsonLd() {
       "@type": "Person",
       name: ORGANIZATION_FOUNDER_NAME,
     },
+    areaServed: "NW Chicago suburbs",
     sameAs: [LCB_INSTAGRAM_URL, LCB_TIKTOK_URL],
   };
 

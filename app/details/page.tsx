@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import BrandLogo from "@/app/BrandLogo";
 import { COACH_CALENDLY_URL } from "@/lib/coach-calendly-shared";
+import { absolutePublicUrl } from "@/lib/public-seo";
 
 export const metadata: Metadata = {
-  title: "In-Person Baseball Training | LCB Training",
+  title: { absolute: "In-Person Baseball Training | LCB Training" },
   description:
     "Private and group in-person baseball lessons with Coach Broc in northwest suburban Chicago.",
+  alternates: { canonical: absolutePublicUrl("/details") },
   robots: {
     index: false,
     follow: false,

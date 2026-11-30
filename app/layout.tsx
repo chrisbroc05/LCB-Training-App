@@ -42,6 +42,8 @@ const geistMono = Geist_Mono({
 
 const siteOrigin = getCanonicalSiteOrigin();
 const defaultOgImage = publicOgImageUrl();
+const defaultDescription =
+  "Baseball and softball player development with Coach Broc. Daily training plans and swing feedback between lessons.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteOrigin),
@@ -49,9 +51,15 @@ export const metadata: Metadata = {
     default: "LCB Training",
     template: "%s | LCB Training",
   },
-  description:
-    "Baseball and softball player development with Coach Broc. Daily training plans and swing feedback between lessons.",
+  description: defaultDescription,
+  // Relative "./" resolves per-route against metadataBase (strips query strings).
+  alternates: {
+    canonical: "./",
+  },
   openGraph: {
+    title: "LCB Training",
+    description: defaultDescription,
+    url: siteOrigin,
     siteName: "LCB Training",
     type: "website",
     images: [
@@ -65,6 +73,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
+    title: "LCB Training",
+    description: defaultDescription,
     images: [defaultOgImage],
   },
 };

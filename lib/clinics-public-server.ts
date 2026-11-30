@@ -2,6 +2,7 @@ import "server-only";
 
 import { prisma } from "@/lib/prisma";
 import {
+  clinicDateKey,
   clinicOverallSoldOut,
   formatClinicDayLabel,
   formatClinicDaysList,
@@ -11,6 +12,15 @@ import {
   type ClinicDayAvailability,
 } from "@/lib/clinics-shared";
 import { loadClinicDayAvailability } from "@/lib/clinics-capacity-server";
+
+function chicagoTodayDateKey() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Chicago",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
 
 export type PublicClinicSummary = {
   id: string;
@@ -92,6 +102,38 @@ export async function listPublicClinics(): Promise<PublicClinicSummary[]> {
     });
   }
   return summaries;
+}
+
+/** Active clinics whose last scheduled day has not yet passed (Chicago calendar). */
+export async function listActiveUpcomingClinicsForSitemap(): Promise<
+  Array<{ slug: string; lastModified: Date }>
+> {
+  const clinics = await prisma.clinic.findMany({
+    where: { active: true },
+    select: {
+      slug: true,
+      updatedAt: true,
+      days: {
+        select: { date: true },
+        orderBy: { date: "desc" },
+        take: 1,
+      },
+    },
+  });
+
+  const todayKey = chicagoTodayDateKey();
+  const entries: Array<{ slug: string; lastModified: Date }> = [];
+  for (const clinic of clinics) {
+    const lastDay = clinic.days[0];
+    if (!lastDay) {
+      continue;
+    }
+    if (clinicDateKey(lastDay.date) < todayKey) {
+      continue;
+    }
+    entries.push({ slug: clinic.slug, lastModified: clinic.updatedAt });
+  }
+  return entries;
 }
 
 export async function getPublicClinicBySlug(slug: string): Promise<PublicClinicDetail | null> {

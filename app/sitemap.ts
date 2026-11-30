@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { listPublishedArticles } from "@/lib/articles-server";
+import { listActiveUpcomingClinicsForSitemap } from "@/lib/clinics-public-server";
 import { PUBLIC_PAGE_SEO, absolutePublicUrl } from "@/lib/public-seo";
 
 type SitemapEntry = {
@@ -149,7 +150,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error("Sitemap: published articles unavailable", error);
   }
 
-  return [...staticEntries, ...articleEntries].map((entry) => ({
+  let clinicEntries: SitemapEntry[] = [];
+  try {
+    const clinics = await listActiveUpcomingClinicsForSitemap();
+    clinicEntries = clinics.map((clinic) => ({
+      path: `/clinics/${clinic.slug}`,
+      priority: 0.8,
+      changeFrequency: "weekly" as const,
+      lastModified: clinic.lastModified,
+    }));
+  } catch (error) {
+    console.error("Sitemap: active clinics unavailable", error);
+  }
+
+  return [...staticEntries, ...articleEntries, ...clinicEntries].map((entry) => ({
     url: absolutePublicUrl(entry.path),
     lastModified: entry.lastModified,
     changeFrequency: entry.changeFrequency,

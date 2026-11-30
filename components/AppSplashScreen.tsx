@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { BRAND_PRIMARY_SLOGAN } from "@/lib/brand-copy";
 
@@ -54,10 +55,13 @@ export default function AppSplashScreen() {
             LCB <span className="text-[#52B788]">Training</span>
           </p>
         ) : (
-          <img
+          <Image
             src="/logo/lcb-training-logo.png"
             alt="LCB Training"
+            width={440}
+            height={120}
             className="splash-logo-pulse h-20 w-auto max-w-[220px] object-contain"
+            priority
             onError={() => setLogoFailed(true)}
           />
         )}

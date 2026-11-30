@@ -12,9 +12,15 @@ import { metadataForPublicPage } from "@/lib/public-seo";
 
 export const metadata: Metadata = metadataForPublicPage("coach");
 
-function SectionLabel({ children }: { children: ReactNode }) {
+function SectionLabel({
+  children,
+  as: Tag = "p",
+}: {
+  children: ReactNode;
+  as?: "p" | "h2";
+}) {
   return (
-    <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#52B788]">{children}</p>
+    <Tag className="text-xs font-bold uppercase tracking-[0.18em] text-[#52B788]">{children}</Tag>
   );
 }
 
@@ -138,7 +144,7 @@ export default function CoachBioPage() {
         </section>
 
         <section className="mt-12">
-          <SectionLabel>What I Offer Teams and Programs</SectionLabel>
+          <SectionLabel as="h2">What I Offer Teams and Programs</SectionLabel>
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             {coachBioContent.offerings.map((offering) => (
               <OfferingCard key={offering.title} title={offering.title} summary={offering.summary} />
