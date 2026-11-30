@@ -5,6 +5,7 @@ import { authOptions } from "@/lib/auth";
 import { toAccessUserFields, userAccessSelect } from "@/lib/access-server";
 import { activeMembershipLevel } from "@/lib/access-shared";
 import { loadRoundedActivePlayerCount } from "@/lib/active-players-count-server";
+import { getCoachCalendlyUrl } from "@/lib/coach-calendly-shared";
 import { resolveMembershipFoundingPlusHighlight } from "@/lib/membership-comparison-shared";
 import { listPublicMembershipLevelDefinitions } from "@/lib/membership-levels-shared";
 import { isAllAccessCheckoutAvailable } from "@/lib/membership-subscription-server";
@@ -96,6 +97,30 @@ export default async function PublicMembershipLevelsSection() {
         >
           See the Program
         </Link>
+      </article>
+
+      <article className="mt-6 w-full rounded-2xl border border-[#2b3650] bg-[#0b1324]/80 p-6 sm:p-8">
+        <h3 className="text-xl font-semibold text-zinc-100 sm:text-2xl">
+          In-Person Lessons (Chicagoland)
+        </h3>
+        <ul className="mt-4 space-y-2 text-sm leading-relaxed text-zinc-300 sm:text-base">
+          <li>1 player $60/hr, 2 players $75/hr, 3+ players $100/hr</li>
+          <li>10 lessons: $600</li>
+        </ul>
+        <p className="mt-4 text-sm font-semibold text-zinc-100 sm:text-base">
+          Recommended: Lessons + 12-Week Program bundle, 12 lessons + the full program, $999
+          (saves $320)
+        </p>
+        <p className="mt-1 text-sm text-zinc-400">Bundle is Chicagoland only</p>
+        <p className="mt-4 text-sm text-zinc-400">Palatine facility or local fields</p>
+        <a
+          href={getCoachCalendlyUrl()}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-5 inline-flex min-h-[48px] w-full items-center justify-center rounded-full border border-[#52B788] px-6 py-3 text-sm font-semibold text-[#9df3bd] transition hover:bg-[#22c55e]/10 sm:w-auto"
+        >
+          Book a free call
+        </a>
       </article>
     </section>
   );

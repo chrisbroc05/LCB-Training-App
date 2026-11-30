@@ -92,22 +92,22 @@ export const PUBLIC_PAGE_SEO = {
     path: "/program",
     title: "12-Week Coaching Program | Coach Broc",
     description:
-      "Get a daily plan, weekly video feedback, and direct messaging with Coach Broc for 12 weeks of structured player development.",
-    lastmod: "2026-11-13",
+      "Get a daily plan, weekly video feedback, and messaging with Coach Broc for 12 weeks of structured player development.",
+    lastmod: "2026-11-30",
   },
   playbook: {
     path: "/playbook",
     title: "The Next Level Playbook | LCB Training",
     description:
       "Mindset chapters, drills, and guides from Coach Broc so players train with purpose between lessons and practices.",
-    lastmod: "2026-11-13",
+    lastmod: "2026-11-30",
   },
   remote: {
     path: "/remote",
-    title: "Book Your Remote Training Session | LCB",
+    title: "Remote Training Session | Coach Broc",
     description:
-      "Book a live 60-minute remote baseball coaching session with Coach Broc for personalized swing and skill feedback.",
-    lastmod: "2026-11-13",
+      "Book a live 60-minute remote training session with Coach Broc over Google Meet for personalized swing and skill feedback.",
+    lastmod: "2026-11-30",
   },
   resources: {
     path: "/resources",
@@ -118,24 +118,24 @@ export const PUBLIC_PAGE_SEO = {
   },
   clinics: {
     path: "/clinics",
-    title: "Clinics | Baseball and Softball Training",
+    title: "Clinics | LCB Training",
     description:
-      "Sign up for upcoming LCB Training clinics with Coach Broc. Register online with secure checkout and day selection.",
-    lastmod: "2026-11-13",
+      "Sign up for upcoming LCB Training clinics with Coach Broc. Register online with secure checkout and choose your clinic day.",
+    lastmod: "2026-11-30",
   },
   freeSwingBreakdown: {
     path: "/free-swing-breakdown",
-    title: "Get a Free Video Swing Breakdown from Coach Broc",
+    title: "Free Swing Breakdown | Coach Broc",
     description:
-      "Send Coach Broc 2-3 side-view swings and get a personal video breakdown with drills. Free for baseball and softball players youth through college.",
-    lastmod: "2026-11-13",
+      "Send Coach Broc 2-3 side-view swings and get a free video swing breakdown with drills for youth through college players.",
+    lastmod: "2026-11-30",
   },
   articles: {
     path: "/articles",
     title: "Articles | Coach Broc Hitting Tips",
     description:
-      "Practical baseball and softball training articles from Coach Broc on hitting, mindset, and the work between lessons.",
-    lastmod: "2026-11-13",
+      "Practical baseball and softball training articles from Coach Broc on hitting, mindset, and the work players do between lessons.",
+    lastmod: "2026-11-30",
   },
   quiz: {
     path: "/quiz",
@@ -146,10 +146,10 @@ export const PUBLIC_PAGE_SEO = {
   },
   fixIt: {
     path: "/fix-it",
-    title: "Fix the Two Problems I See Most | LCB",
+    title: "Fix-It Hitting Plans | LCB Training",
     description:
-      "3-week Fix-It hitting plans for a flying front shoulder or drifting hips, with Coach Broc drill videos included.",
-    lastmod: "2026-11-13",
+      "3-week Fix-It hitting plans for a flying front shoulder or drifting hips, with Coach Broc drill videos included for each plan.",
+    lastmod: "2026-11-30",
   },
   freeRotate: {
     path: "/free/rotate",

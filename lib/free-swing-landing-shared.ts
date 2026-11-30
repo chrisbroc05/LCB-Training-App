@@ -41,9 +41,9 @@ const VIDEO_COPY: FreeSwingLandingCopy = {
   sampleHeading: "See How I Coach",
   sampleBody: "A real video breakdown I sent a player. Every breakdown is built for that player.",
   sampleCaption: "A real breakdown I sent a player.",
-  seoTitle: "Get a Free Video Swing Breakdown from Coach Broc",
+  seoTitle: "Free Swing Breakdown | Coach Broc",
   seoDescription:
-    "Send Coach Broc 2-3 side-view swings and get a personal video breakdown with drills. Free for baseball and softball players youth through college.",
+    "Send Coach Broc 2-3 side-view swings and get a free video swing breakdown with drills for youth through college players.",
 };
 
 const WRITTEN_COPY: FreeSwingLandingCopy = {
@@ -69,9 +69,9 @@ const WRITTEN_COPY: FreeSwingLandingCopy = {
   sampleHeading: "A look at the report",
   sampleBody: "You get a clear written breakdown in the app, not a generic tip sheet.",
   sampleCaption: "Sample in-app swing report",
-  seoTitle: "Get a Free Swing Report from Coach Broc",
+  seoTitle: "Free Swing Breakdown | Coach Broc",
   seoDescription:
-    "Send Coach Broc 2-3 side-view swings and get written feedback plus drills. Free for baseball and softball players youth through college.",
+    "Send Coach Broc 2-3 side-view swings and get a free video swing breakdown with drills for youth through college players.",
 };
 
 export const FREE_SWING_REPORT_SCREENSHOT_SRC = "/images/app-preview/swing-report-app.webp";
