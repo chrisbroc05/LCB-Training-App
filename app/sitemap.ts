@@ -67,6 +67,12 @@ const PUBLIC_ENTRIES: Array<{
     lastmod: PUBLIC_PAGE_SEO.fixIt.lastmod,
   },
   {
+    path: PUBLIC_PAGE_SEO.gameReady.path,
+    priority: 0.75,
+    changeFrequency: "monthly",
+    lastmod: PUBLIC_PAGE_SEO.gameReady.lastmod,
+  },
+  {
     path: PUBLIC_PAGE_SEO.stayClosed.path,
     priority: 0.7,
     changeFrequency: "monthly",

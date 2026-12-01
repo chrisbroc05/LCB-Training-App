@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { Suspense, useMemo, useState } from "react";
+import { getPostAuthRedirectPath } from "@/lib/free-swing-flow";
 import {
   MIN_PASSWORD_LENGTH,
   PASSWORD_UPDATED_MESSAGE,
@@ -13,6 +14,7 @@ function ResetPasswordForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = useMemo(() => searchParams.get("token")?.trim() ?? "", [searchParams]);
+  const callbackUrl = useMemo(() => searchParams.get("callbackUrl")?.trim() ?? "", [searchParams]);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -53,7 +55,11 @@ function ResetPasswordForm() {
           redirect: false,
         });
         if (signInResult?.ok) {
-          router.replace("/dashboard?passwordUpdated=1");
+          const destination = getPostAuthRedirectPath(null, callbackUrl || null);
+          const withFlag = destination.includes("?")
+            ? `${destination}&passwordUpdated=1`
+            : `${destination}?passwordUpdated=1`;
+          router.replace(withFlag);
           router.refresh();
           return;
         }

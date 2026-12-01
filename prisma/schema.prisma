@@ -332,6 +332,7 @@ model User {
   commissionAttributionOrg Organization?          @relation("UserCommissionAttribution", fields: [commissionAttributionOrgId], references: [id], onDelete: SetNull)
   orgTeam                OrgTeam?               @relation(fields: [orgTeamId], references: [id], onDelete: SetNull)
   fixItGrants            UserFixItGrant[]
+  gameReadyGrant         UserGameReadyGrant?
   membershipSubscription MembershipSubscription?
   extraReviewCredits     ExtraReviewCredit[]
   orgCommissionLedger    OrgCommissionLedgerEntry[]
@@ -379,6 +380,16 @@ model UserFixItGrant {
   user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, resourceSlug])
+  @@index([userId])
+}
+
+model UserGameReadyGrant {
+  id                  String   @id @default(cuid())
+  userId              String   @unique
+  createdAt           DateTime @default(now())
+  createdByAdminEmail String
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([userId])
 }
 

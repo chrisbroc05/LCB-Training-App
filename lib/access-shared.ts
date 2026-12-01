@@ -59,6 +59,8 @@ export type AccessUserFields = {
   membershipLevel: MembershipLevelKey | null;
   membershipLevelExpiresAt: Date | string | null;
   playbookLegacyAccess: boolean;
+  /** When set, 12-Week access is active only until this date (inclusive day end via Date compare). */
+  twelveWeekProgramEndsAt?: Date | string | null;
 } & OrgContextFields;
 
 export type DrillViewAccessContext = AccessUserFields & {
@@ -445,6 +447,23 @@ export function getReviewAllowance(
 
 export function isFixItIncluded(_user: AccessUserFields, _planSlug: string, _now = new Date()): boolean {
   return false;
+}
+
+export function isGameReadyIncluded(user: AccessUserFields, now = new Date()): boolean {
+  const effective = resolveEffectiveLevel(user, now);
+  // All-Access: resolveEffectiveLevel already drops expired membershipLevelExpiresAt.
+  if (effective === "ALL_ACCESS") {
+    return true;
+  }
+  // 12-Week: tier alone is not enough after the program window ends.
+  if (effective !== "TWELVE_WEEK") {
+    return false;
+  }
+  const ends = parseExpiry(user.twelveWeekProgramEndsAt ?? null);
+  if (!ends) {
+    return true;
+  }
+  return ends.getTime() >= now.getTime();
 }
 
 export function hasPersonalProgramDashboard(user: AccessUserFields, now = new Date()): boolean {

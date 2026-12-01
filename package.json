@@ -86,6 +86,7 @@
     "test:lead-marketing-shared": "npx --yes tsx scripts/test-lead-marketing-shared.ts",
     "test:testing-session-get-or-create": "npx --yes tsx scripts/test-testing-session-get-or-create.ts",
     "build:fix-it-pdfs": "python3 scripts/build-fix-it-pdfs.py",
+    "build:game-ready-pdf": "python3 scripts/build-game-ready-pdf.py",
     "build:starter-pdfs": "npx --yes tsx scripts/export-workout-programs-json.ts && python3 scripts/build-starter-pdfs.py",
     "export:app-highlight": "npx --yes tsx scripts/export-app-highlight-local.ts && python3 marketing/build_app_highlight_pdf.py",
     "build:bio-pdf": "python3 create_bio.py"

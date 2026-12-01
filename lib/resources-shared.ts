@@ -113,6 +113,34 @@ export const RESOURCE_DEFINITIONS: ResourceDefinition[] = [
     sortOrder: 40,
   },
   {
+    slug: "game-ready-at-bat-plan",
+    title: "Game-Ready Hitter: The At-Bat Plan",
+    description:
+      "Cage rakes that disappear in games. A reset, an at-bat plan by count, a 7-day practice plan, and a printable journal.",
+    tag: "PAID",
+    priceDisplay: "$19",
+    section: "WORKOUT_STARTERS",
+    buttonLabel: "See the Plan",
+    type: "LINK",
+    linkHref: "/game-ready",
+    sortOrder: 44,
+  },
+  {
+    slug: "game-ready-hitter",
+    title: "Game-Ready Hitter: The At-Bat Plan",
+    description:
+      "Cage rakes that disappear in games. A reset, an at-bat plan by count, a 7-day practice plan, and a printable journal.",
+    tag: "PAID",
+    priceDisplay: "$19",
+    section: "WORKOUT_STARTERS",
+    buttonLabel: "Get the Plan",
+    type: "PAID_DOWNLOAD",
+    stripePriceEnvVar: "STRIPE_PRICE_RES_GAME_READY",
+    downloadFileKeys: ["resources/game-ready/LCB_Game_Ready_Hitter.pdf"],
+    sortOrder: 44,
+    hideFromResourcesHub: true,
+  },
+  {
     slug: "fix-it-hitting-plans",
     title: "Fix-It Hitting Plans",
     description:

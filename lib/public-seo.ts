@@ -163,6 +163,13 @@ export const PUBLIC_PAGE_SEO = {
       "3-week Fix-It hitting plans for a flying front shoulder or drifting hips, with Coach Broc drill videos included for each plan.",
     lastmod: "2026-11-30",
   },
+  gameReady: {
+    path: "/game-ready",
+    title: "Game-Ready Hitter: The At-Bat Plan | LCB Training",
+    description:
+      "Stop disappearing in games. Get a 30-second reset, at-bat plan by count, 7-day practice plan, and printable journal from Coach Broc.",
+    lastmod: "2026-12-01",
+  },
   freeRotate: {
     path: "/free/rotate",
     title: "Rotational Power Sample | Free PDF",

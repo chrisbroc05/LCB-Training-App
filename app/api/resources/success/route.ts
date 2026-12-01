@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { createFixItPlanAccessToken } from "@/lib/fix-it-plan-access-token";
 import { buildFixItPlanPath, isFixItResourceSlug } from "@/lib/fix-it-plans-shared";
+import { createGameReadyAccessToken } from "@/lib/game-ready-access-token";
+import { buildGameReadyGuidePath, isGameReadyResourceSlug } from "@/lib/game-ready-shared";
 import { createResourceDownloadToken } from "@/lib/resource-download-token";
 import { getPublicAppUrl } from "@/lib/public-app-url";
 import { prisma } from "@/lib/prisma";
@@ -56,6 +58,17 @@ export async function GET(request: Request) {
       planPages.push({
         label: `${resource.title} plan page`,
         url: `${getPublicAppUrl()}${buildFixItPlanPath(purchase.resourceSlug)}?token=${encodeURIComponent(planToken)}`,
+      });
+    }
+
+    if (isGameReadyResourceSlug(purchase.resourceSlug)) {
+      const planToken = createGameReadyAccessToken({
+        email,
+        resourceSlug: purchase.resourceSlug,
+      });
+      planPages.push({
+        label: `${resource.title} guide`,
+        url: `${getPublicAppUrl()}${buildGameReadyGuidePath(planToken)}`,
       });
     }
   }

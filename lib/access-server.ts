@@ -15,6 +15,7 @@ export type UserAccessSelect = {
   membershipLevel: true;
   membershipLevelExpiresAt: true;
   playbookLegacyAccess: true;
+  twelveWeekProgramEndsAt: true;
 } & typeof userOrgAccessSelect;
 
 export const userAccessSelect = {
@@ -22,6 +23,7 @@ export const userAccessSelect = {
   membershipLevel: true,
   membershipLevelExpiresAt: true,
   playbookLegacyAccess: true,
+  twelveWeekProgramEndsAt: true,
   ...userOrgAccessSelect,
 } as const satisfies UserAccessSelect;
 

@@ -171,7 +171,13 @@ async function createGuestOrMemberCheckout(params: {
     customer_email: params.email,
     line_items: [{ price: priceId, quantity: 1 }],
     success_url: `${baseUrl}/resources/success?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${baseUrl}${params.resourceSlug.startsWith("fixit-") ? "/fix-it?checkout=cancelled" : "/resources?checkout=cancelled"}`,
+    cancel_url: `${baseUrl}${
+      params.resourceSlug === "game-ready-hitter"
+        ? "/game-ready?checkout=cancelled"
+        : params.resourceSlug.startsWith("fixit-")
+          ? "/fix-it?checkout=cancelled"
+          : "/resources?checkout=cancelled"
+    }`,
     client_reference_id: params.userId ?? params.leadId,
     custom_text: {
       submit: {
@@ -354,6 +360,14 @@ export async function performResourceLeadAction(
     return {
       action: "redirect",
       url: "/fix-it",
+      leadId: lead.id,
+    };
+  }
+
+  if (resource.slug === "game-ready-at-bat-plan") {
+    return {
+      action: "redirect",
+      url: "/game-ready",
       leadId: lead.id,
     };
   }

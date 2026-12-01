@@ -8,6 +8,8 @@ import { getPlaybookSubmissionResetData } from "@/lib/coaching-submissions";
 import { ensureProgramEnrollmentForUser } from "@/lib/program-enrollment";
 import { getTwelveWeekProgramEndDate } from "@/lib/twelve-week-program";
 import { markLeadAsBuyer } from "@/lib/leads-server";
+import { ensureGameReadyBuyerAccount } from "@/lib/game-ready-guest-account-server";
+import { isGameReadyResourceSlug } from "@/lib/game-ready-shared";
 import { sendResourcePurchaseReceiptEmail } from "@/lib/resource-emails-server";
 import { getResourceDefinition } from "@/lib/resources-shared";
 import {
@@ -325,6 +327,31 @@ export async function POST(request: Request) {
               });
               linkedUserId = user?.id ?? null;
             }
+            let setPasswordUrl: string | null = null;
+            if (
+              buyerEmail &&
+              isGameReadyResourceSlug(resourceSlug) &&
+              !linkedUserId
+            ) {
+              const lead = metadataLeadId
+                ? await prisma.lead.findUnique({
+                    where: { id: metadataLeadId },
+                    select: { firstName: true },
+                  })
+                : null;
+              const guestFirstName = lead?.firstName?.trim() || "there";
+              try {
+                const account = await ensureGameReadyBuyerAccount({
+                  buyerEmail,
+                  firstName: guestFirstName,
+                });
+                linkedUserId = account.userId;
+                setPasswordUrl = account.setPasswordUrl;
+              } catch (error) {
+                console.error("Failed to provision Game-Ready guest account", error);
+              }
+            }
+
             const purchase = await prisma.resourcePurchase.create({
               data: {
                 email: buyerEmail ?? "",
@@ -359,6 +386,7 @@ export async function POST(request: Request) {
                   firstName,
                   resourceSlug,
                   purchaseId: purchase.id,
+                  setPasswordUrl,
                 });
               } catch (error) {
                 console.error("Failed to send resource purchase receipt email", error);

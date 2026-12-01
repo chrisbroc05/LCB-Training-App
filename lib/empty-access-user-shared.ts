@@ -4,6 +4,7 @@ export const emptyAccessUserRow = {
   membershipLevel: null,
   membershipLevelExpiresAt: null,
   playbookLegacyAccess: false,
+  twelveWeekProgramEndsAt: null,
   organizationId: null,
   orgTeamId: null,
   orgTrialQuickReportUsed: false,

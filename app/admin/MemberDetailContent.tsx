@@ -10,6 +10,7 @@ import {
 import { formatOptionalDate, formatOptionalDateTime } from "@/lib/format-date";
 import { formatDatabaseTierLabel, validDatabaseTiers, type DatabaseTier } from "@/lib/membership";
 import AdminFixItGrantPanel from "@/app/admin/AdminFixItGrantPanel";
+import AdminGameReadyGrantPanel from "@/app/admin/AdminGameReadyGrantPanel";
 import AdminProductAccessPanel from "@/app/admin/AdminProductAccessPanel";
 import AdminMemberPlanBadge from "@/app/admin/AdminMemberPlanBadge";
 import AdminMembershipLevelSection from "@/app/admin/AdminMembershipLevelSection";
@@ -676,6 +677,12 @@ export default function MemberDetailContent({
       />
 
       <AdminFixItGrantPanel
+        memberId={detail.id}
+        membershipLevel={detail.membershipLevel}
+        onUpdated={onMemberUpdated}
+      />
+
+      <AdminGameReadyGrantPanel
         memberId={detail.id}
         membershipLevel={detail.membershipLevel}
         onUpdated={onMemberUpdated}

@@ -2,9 +2,11 @@ import {
   canDownloadGuideFilename,
   canViewWorkoutInApp,
   getReviewAllowance,
+  isGameReadyIncluded,
   resolveEffectiveLevel,
   type AccessUserFields,
 } from "@/lib/access-shared";
+import { GAME_READY_GUIDE_PATH } from "@/lib/game-ready-shared";
 import type { CoachingSubmissionUserFields } from "@/lib/coaching-submissions-shared";
 import { formatMembershipLevelLabel } from "@/lib/membership-levels-shared";
 import { buildMemberPdfViewerHref } from "@/lib/my-resources-shared";
@@ -84,7 +86,24 @@ export function resolveResourceHubMemberOverride(
   access: AccessUserFields,
   resource: ResourceDefinition,
 ): ResourceHubMemberOverride | null {
+  const effective = resolveEffectiveLevel(access);
   const includedLabel = includedLabelForAccess(access);
+
+  if (
+    (resource.slug === "game-ready-at-bat-plan" || resource.slug === "game-ready-hitter") &&
+    isGameReadyIncluded(access)
+  ) {
+    return {
+      includedLabel:
+        effective === "TWELVE_WEEK"
+          ? "Included with your 12-Week Program"
+          : includedLabel ?? "Included with your membership",
+      buttonLabel: "Open guide",
+      href: GAME_READY_GUIDE_PATH,
+      hidePrice: true,
+    };
+  }
+
   if (!includedLabel) {
     return null;
   }

@@ -45,6 +45,7 @@ export function mergeOrgIntoAccessFields(
     membershipLevel: string | null;
     membershipLevelExpiresAt: Date | null;
     playbookLegacyAccess: boolean;
+    twelveWeekProgramEndsAt?: Date | null;
     organizationId: string | null;
     orgTeamId?: string | null;
     orgTrialQuickReportUsed: boolean;
@@ -70,6 +71,7 @@ export function mergeOrgIntoAccessFields(
   return {
     membershipTier: user.membershipTier as DatabaseTier,
     membershipLevel: (user.membershipLevel as MembershipLevelKey | null) ?? null,
+    twelveWeekProgramEndsAt: user.twelveWeekProgramEndsAt ?? null,
     membershipLevelExpiresAt: user.membershipLevelExpiresAt,
     playbookLegacyAccess: user.playbookLegacyAccess,
     organizationId: user.organizationId,

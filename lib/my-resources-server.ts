@@ -4,9 +4,17 @@ import {
   canDownloadWorkoutPdfs,
   canViewPlaybook,
   getWorkoutAccessMode,
+  isGameReadyIncluded,
   type AccessUserFields,
 } from "@/lib/access-shared";
 import { createFixItPlanAccessToken } from "@/lib/fix-it-plan-access-token";
+import { createGameReadyAccessToken } from "@/lib/game-ready-access-token";
+import {
+  buildGameReadyGuidePath,
+  GAME_READY_RESOURCE_SLUG,
+  GAME_READY_TITLE,
+} from "@/lib/game-ready-shared";
+import { userHasGameReadyAdminGrant } from "@/lib/game-ready-access-server";
 import {
   buildFixItPlanPath,
   FIX_IT_RESOURCE_SLUGS,
@@ -285,6 +293,41 @@ function buildGuidesSection(access: AccessUserFields, isAdmin: boolean): MyResou
   };
 }
 
+async function buildGameReadySection(params: {
+  userId: string;
+  email: string;
+  access: AccessUserFields;
+  isAdmin: boolean;
+}): Promise<MyResourceSection | null> {
+  const purchases = await listResourcePurchasesForAccount(params);
+  const purchased = purchases.some((row) => row.resourceSlug === GAME_READY_RESOURCE_SLUG);
+  const granted = await userHasGameReadyAdminGrant(params.userId);
+  const included = params.isAdmin || isGameReadyIncluded(params.access);
+
+  if (!purchased && !granted && !included) {
+    return null;
+  }
+
+  const token = createGameReadyAccessToken({
+    email: params.email,
+    resourceSlug: GAME_READY_RESOURCE_SLUG,
+  });
+
+  return {
+    kind: "list",
+    id: "game-ready",
+    title: "Game-Ready Hitter",
+    items: [
+      linkItem({
+        id: "game-ready-guide",
+        label: GAME_READY_TITLE,
+        href: buildGameReadyGuidePath(token),
+        description: "Open your guide with videos and PDF.",
+      }),
+    ],
+  };
+}
+
 async function buildFixItSection(params: {
   userId: string;
   email: string;
@@ -415,6 +458,16 @@ export async function buildMyResourcesViewModel(params: {
   const fixIt = await buildFixItSection(params);
   if (fixIt) {
     sections.push(fixIt);
+  }
+
+  const gameReady = await buildGameReadySection({
+    userId: params.userId,
+    email: params.email,
+    access: params.access,
+    isAdmin: params.isAdmin,
+  });
+  if (gameReady) {
+    sections.push(gameReady);
   }
 
   const playbook = buildPlaybookSection(params.access, params.isAdmin);
