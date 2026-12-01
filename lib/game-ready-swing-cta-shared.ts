@@ -1,6 +1,6 @@
 /**
  * Route "Send me a game at-bat" to an upload path the player can actually use.
- * Never send buyers to a locked coaching-submissions state — except Plus with
+ * Never send buyers to a locked coaching-submissions state - except Plus with
  * no reviews left, where /coaching-submissions is the extra-review offer surface.
  */
 
@@ -51,7 +51,7 @@ export function resolveGameReadySwingCtaHref(
     return "/program";
   }
 
-  // FREE (or similar) with free swing still unused — marketing landing, not a locked hub.
+  // FREE (or similar) with free swing still unused - marketing landing, not a locked hub.
   if (!user.freeSubmissionUsed) {
     return "/free-swing-breakdown";
   }

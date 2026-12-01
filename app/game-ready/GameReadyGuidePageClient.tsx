@@ -325,7 +325,10 @@ export default function GameReadyGuidePageClient({
             <p className="text-sm font-semibold text-white">In a game</p>
             <ul className="mt-2 space-y-2 text-sm text-zinc-300">
               {whyBullets.map((item) => (
-                <li key={item}>• {item.replace(/\*\*/g, "")}</li>
+                <li key={item} className="flex gap-2">
+                  <span style={{ color: GAME_READY_BRAND.green }}>{"\u2713"}</span>
+                  <span>{item.replace(/\*\*/g, "")}</span>
+                </li>
               ))}
             </ul>
           </div>
