@@ -41,6 +41,13 @@ GUIDE_LINK_LABEL = "lcbtraining.com/game-ready/guide"
 TEXT_DARK = colors.HexColor("#0A1628")
 GRID = colors.HexColor("#CBD5E1")
 HEADER_BG = colors.HexColor("#E8F5EE")
+BRAND_NAVY = colors.HexColor("#0D1929")
+BRAND_ROYAL = colors.HexColor("#145AAA")
+BRAND_GREEN = colors.HexColor("#6DA614")
+BRAND_AMBER = colors.HexColor("#D97706")
+BRAND_RED = colors.HexColor("#DC2626")
+CALLOUT_BG = colors.HexColor("#F3F8EC")
+COUNT_ROW_COLORS = [BRAND_GREEN, BRAND_GREEN, BRAND_ROYAL, BRAND_AMBER, BRAND_RED]
 CONTENT_WIDTH = letter[0] - 1.3 * inch
 
 COUNT_TABLE_WIDTHS = [CONTENT_WIDTH * 0.22, CONTENT_WIDTH * 0.18, CONTENT_WIDTH * 0.60]
@@ -320,6 +327,9 @@ def build_markdown_table(rows: list[list[str]]) -> Table:
     st = styles()
     header = rows[0]
     widths = table_col_widths(header)
+    is_count = "count" in " | ".join(h.lower() for h in header) and "mindset" in " | ".join(
+        h.lower() for h in header
+    )
     data: list[list[Paragraph]] = []
     for r_i, row in enumerate(rows):
         style = st["table_header"] if r_i == 0 else st["table_cell"]
@@ -328,20 +338,85 @@ def build_markdown_table(rows: list[list[str]]) -> Table:
         data.append([Paragraph(md_inline(cell or " "), style) for cell in cells[: len(header)]])
 
     table = Table(data, colWidths=widths, repeatRows=1)
-    table.setStyle(
+    style_cmds: list = [
+        ("BACKGROUND", (0, 0), (-1, 0), HEADER_BG),
+        ("GRID", (0, 0), (-1, -1), 0.4, GRID),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 5),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+        ("TOPPADDING", (0, 0), (-1, -1), 5),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+    ]
+    if is_count:
+        for r_i in range(1, len(rows)):
+            color = COUNT_ROW_COLORS[min(r_i - 1, len(COUNT_ROW_COLORS) - 1)]
+            style_cmds.append(("LINEBEFORE", (0, r_i), (0, r_i), 3, color))
+    table.setStyle(TableStyle(style_cmds))
+    return table
+
+
+def build_callout(text: str) -> KeepTogether:
+    st = styles()
+    inner = Table(
+        [[Paragraph(md_inline(text), st["body"])]],
+        colWidths=[CONTENT_WIDTH - 0.1 * inch],
+    )
+    inner.setStyle(
         TableStyle(
             [
-                ("BACKGROUND", (0, 0), (-1, 0), HEADER_BG),
-                ("GRID", (0, 0), (-1, -1), 0.4, GRID),
-                ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                ("LEFTPADDING", (0, 0), (-1, -1), 5),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 5),
-                ("TOPPADDING", (0, 0), (-1, -1), 5),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+                ("BACKGROUND", (0, 0), (-1, -1), CALLOUT_BG),
+                ("BOX", (0, 0), (-1, -1), 0.4, GRID),
+                ("LINEBEFORE", (0, 0), (0, -1), 3.5, BRAND_GREEN),
+                ("LEFTPADDING", (0, 0), (-1, -1), 10),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+                ("TOPPADDING", (0, 0), (-1, -1), 8),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
             ]
         )
     )
-    return table
+    return KeepTogether([inner, Spacer(1, 0.08 * inch)])
+
+
+def build_reset_step_cards(items: list[str]) -> KeepTogether:
+    st = styles()
+    cards: list = []
+    titles = ["Breathe", "See it", "One word"]
+    for idx, text in enumerate(items[:3]):
+        title = titles[idx] if idx < len(titles) else f"Step {idx + 1}"
+        # Strip leading "Breathe." style lead-in already in text
+        body = text
+        for prefix in ("Breathe.", "See it.", "One word."):
+            if body.startswith(f"**{prefix}**"):
+                body = body[len(prefix) + 4 :].strip()
+            elif body.startswith(prefix):
+                body = body[len(prefix) :].strip()
+        badge = "In 4 / Out 6" if idx == 0 else ""
+        header = f"<b>{idx + 1}. {esc(title)}</b>"
+        if badge:
+            header += f' &nbsp;&nbsp;<font color="#6DA614"><b>{esc(badge)}</b></font>'
+        card = Table(
+            [
+                [Paragraph(header, st["body"])],
+                [Paragraph(md_inline(body), st["body"])],
+            ],
+            colWidths=[CONTENT_WIDTH],
+        )
+        card.setStyle(
+            TableStyle(
+                [
+                    ("BOX", (0, 0), (-1, -1), 0.4, GRID),
+                    ("LINEBEFORE", (0, 0), (0, -1), 3, BRAND_ROYAL),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 10),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+                    ("TOPPADDING", (0, 0), (-1, -1), 6),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                    ("BACKGROUND", (0, 0), (-1, -1), colors.white),
+                ]
+            )
+        )
+        cards.append(card)
+        cards.append(Spacer(1, 0.08 * inch))
+    return KeepTogether(cards)
 
 
 def is_fill_in_line(text: str) -> bool:
@@ -409,6 +484,19 @@ def flush_list(items: list[tuple[str, str]], story: list) -> None:
     )
 
 
+CALLOUT_PREFIXES = (
+    "practice it before you need it",
+    "two-strike rule",
+    "judge the at-bat, not the result",
+    "after day 7, keep one of these",
+)
+
+
+def is_callout_line(text: str) -> bool:
+    lowered = re.sub(r"\*\*", "", text).strip().lower()
+    return any(lowered.startswith(prefix) for prefix in CALLOUT_PREFIXES)
+
+
 def section_to_story(title: str, lines: list[str]) -> list:
     # Skip the dedicated journal markdown section; final page owns that.
     if title.lower().startswith("at-bat journal"):
@@ -418,12 +506,17 @@ def section_to_story(title: str, lines: list[str]) -> list:
     blocks: list = []
     pending_list: list[tuple[str, str]] = []
     i = 0
+    is_reset_section = "30-second reset" in title.lower()
 
     def end_list() -> None:
         nonlocal pending_list
-        if pending_list:
+        if not pending_list:
+            return
+        if is_reset_section and pending_list[0][0] == "ol":
+            blocks.append(build_reset_step_cards([text for _k, text in pending_list]))
+        else:
             flush_list(pending_list, blocks)
-            pending_list = []
+        pending_list = []
 
     while i < len(lines):
         raw = lines[i]
@@ -500,6 +593,11 @@ def section_to_story(title: str, lines: list[str]) -> list:
         ):
             label = clean_fill_label(re.sub(r"\*\*", "", stripped))
             blocks.append(KeepTogether([UnderlineBlank(label, st["fill_label"], CONTENT_WIDTH), Spacer(1, 0.1 * inch)]))
+            i += 1
+            continue
+
+        if is_callout_line(stripped):
+            blocks.append(build_callout(stripped))
             i += 1
             continue
 

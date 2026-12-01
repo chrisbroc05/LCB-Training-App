@@ -68,6 +68,24 @@ export type GameReadySection = {
   blocks: GameReadyBlock[];
 };
 
+export const GAME_READY_NAV_CHIPS = [
+  { id: "start-here", label: "1 Start here" },
+  { id: "why-it-happens", label: "2 Why it happens" },
+  { id: "reset", label: "3 The reset" },
+  { id: "at-bat-plan", label: "4 Count plan" },
+  { id: "on-deck", label: "5 On-deck" },
+  { id: "seven-day", label: "6 7-day plan" },
+  { id: "after-at-bat", label: "7 After the at-bat" },
+] as const;
+
+export const GAME_READY_BRAND = {
+  navy: "#0D1929",
+  royal: "#145AAA",
+  green: "#6DA614",
+  amber: "#D97706",
+  red: "#DC2626",
+} as const;
+
 export const GAME_READY_SECTIONS: GameReadySection[] = [
   {
     id: "start-here",

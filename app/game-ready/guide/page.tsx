@@ -3,6 +3,7 @@ import GameReadyGuideAccessRecoveryClient from "@/app/game-ready/GameReadyGuideA
 import GameReadyGuidePageClient from "@/app/game-ready/GameReadyGuidePageClient";
 import { createGameReadyAccessToken } from "@/lib/game-ready-access-token";
 import { assertGameReadyAccessFromRequest } from "@/lib/game-ready-access-server";
+import { loadGameReadyGuidePageData } from "@/lib/game-ready-guide-page-server";
 import { GAME_READY_RESOURCE_SLUG, GAME_READY_TITLE } from "@/lib/game-ready-shared";
 import { buildPublicPageMetadata } from "@/lib/public-seo";
 
@@ -34,5 +35,15 @@ export default async function GameReadyGuidePage({ searchParams }: GameReadyGuid
   const accessToken =
     token?.trim() || createGameReadyAccessToken({ email: accessEmail, resourceSlug: GAME_READY_RESOURCE_SLUG });
 
-  return <GameReadyGuidePageClient accessToken={accessToken} />;
+  const pageData = await loadGameReadyGuidePageData();
+
+  return (
+    <GameReadyGuidePageClient
+      accessToken={accessToken}
+      initialProgress={pageData.progress}
+      canSaveProgress={pageData.canSaveProgress}
+      swingCtaHref={pageData.swingCtaHref}
+      isLoggedIn={pageData.isLoggedIn}
+    />
+  );
 }
