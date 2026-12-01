@@ -69,13 +69,13 @@ export type GameReadySection = {
 };
 
 export const GAME_READY_NAV_CHIPS = [
-  { id: "start-here", label: "1 Start here" },
-  { id: "why-it-happens", label: "2 Why it happens" },
-  { id: "reset", label: "3 The reset" },
-  { id: "at-bat-plan", label: "4 Count plan" },
-  { id: "on-deck", label: "5 On-deck" },
-  { id: "seven-day", label: "6 7-day plan" },
-  { id: "after-at-bat", label: "7 After the at-bat" },
+  { id: "start-here", label: "Start here" },
+  { id: "why-it-happens", label: "Why it happens" },
+  { id: "reset", label: "The reset" },
+  { id: "at-bat-plan", label: "Count plan" },
+  { id: "on-deck", label: "On-deck" },
+  { id: "seven-day", label: "7-day plan" },
+  { id: "after-at-bat", label: "After the at-bat" },
 ] as const;
 
 export const GAME_READY_BRAND = {

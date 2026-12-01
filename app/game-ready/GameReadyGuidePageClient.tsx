@@ -118,9 +118,9 @@ function ProgressField({
 const COUNT_CARD_STYLES: Array<{ accent: string; label: string }> = [
   { accent: GAME_READY_BRAND.green, label: "Be ready" },
   { accent: GAME_READY_BRAND.green, label: "Hunt" },
-  { accent: GAME_READY_BRAND.royal, label: "Stay aggressive" },
-  { accent: GAME_READY_BRAND.amber, label: "Compete" },
-  { accent: GAME_READY_BRAND.red, label: "Two strikes" },
+  { accent: GAME_READY_BRAND.green, label: "Stay aggressive" },
+  { accent: GAME_READY_BRAND.green, label: "Compete" },
+  { accent: GAME_READY_BRAND.green, label: "Two strikes" },
 ];
 
 export default function GameReadyGuidePageClient({
@@ -263,12 +263,12 @@ export default function GameReadyGuidePageClient({
       </header>
 
       <nav className="sticky top-0 z-20 -mx-4 mt-4 border-b border-[#18243a] bg-[#070d18]/95 px-4 py-3 backdrop-blur">
-        <div className="flex gap-2 overflow-x-auto pb-1">
+        <div className="flex flex-wrap gap-2">
           {GAME_READY_NAV_CHIPS.map((chip) => (
             <a
               key={chip.id}
               href={`#${chip.id}`}
-              className="shrink-0 rounded-full border border-[#2b3650] bg-[#0b1324] px-3 py-2 text-xs font-semibold text-zinc-200 hover:border-[#6DA614]"
+              className="rounded-full border border-[#2b3650] bg-[#0b1324] px-3 py-2 text-xs font-semibold text-zinc-200 hover:border-[#6DA614]"
             >
               {chip.label}
             </a>
