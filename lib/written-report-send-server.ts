@@ -15,8 +15,6 @@ import { sendCoachResponsePush } from "@/lib/push-instant";
 import { prisma } from "@/lib/prisma";
 import { isQuickWrittenReportTrack } from "@/lib/quick-written-report-shared";
 import { buildEvaluationPdfKey, uploadEvaluationPdfBuffer } from "@/lib/r2";
-import { sendSecondEmailCoachResponseCopy } from "@/lib/second-email-send";
-import { shouldSendNotificationEmail } from "@/lib/user-notification-preferences";
 import {
   buildWrittenReportResponseText,
   type WrittenReportSections,
@@ -28,8 +26,15 @@ import {
 import { mergeOrgIntoAccessFields, userOrgAccessSelect } from "@/lib/org-server";
 import { formatEffectiveAccessLabel } from "@/lib/access-shared";
 import { formatCoachingReviewTrackAdminLabel } from "@/lib/coaching-review-track-display-shared";
-import type { DatabaseTier } from "@/lib/membership";
 import type { ReportRecommendedProductSlug } from "@/lib/player-evaluation-cta-shared";
+import {
+  resolveSwingReportEmailDrillFields,
+  swingReportPlayerFirstName,
+} from "@/lib/swing-report-email-shared";
+import {
+  resolveSwingReportDrillHref,
+  resolveSwingReportEmailRecipients,
+} from "@/lib/swing-report-email-recipient-server";
 
 function toCtaTrack(reviewTrack: CoachingReviewTrack): PlayerEvaluationCtaTrack {
   if (isQuickWrittenReportTrack(reviewTrack)) {
@@ -40,39 +45,50 @@ function toCtaTrack(reviewTrack: CoachingReviewTrack): PlayerEvaluationCtaTrack 
 
 async function deliverQuickWrittenReportEmails(params: {
   userId: string;
-  userEmail: string;
   playerName: string;
   submissionId: string;
-  membershipTier: DatabaseTier | null;
-  responseText: string;
+  areasToImprove: string[];
+  recommendedDrillLines: string[];
+  libraryDrillIds: string[];
   recommendedDrills: string[];
-  evaluationPdfR2Key: string;
 }) {
-  const shouldSendEmail = await shouldSendNotificationEmail(
-    params.userId,
-    "notifySubmissionResponse",
-  );
+  const recipients = await resolveSwingReportEmailRecipients(params.userId);
+  if (!recipients.ok) {
+    return;
+  }
 
-  if (shouldSendEmail) {
+  const drillFields = resolveSwingReportEmailDrillFields({
+    areasToImprove: params.areasToImprove,
+    recommendedDrillLines: params.recommendedDrillLines,
+    libraryDrillIds: params.libraryDrillIds,
+  });
+
+  const playerFirstName = swingReportPlayerFirstName(params.playerName);
+
+  for (const recipient of recipients.recipients) {
+    const drillHref = await resolveSwingReportDrillHref({
+      userId: params.userId,
+      submissionId: params.submissionId,
+      drillId: drillFields.firstLibraryDrillId,
+      canUseLibraryDrillLink: recipient.canUseLibraryDrillLink,
+    });
+
     await sendPlayerEvaluationReportEmail({
-      toEmail: params.userEmail,
+      toEmail: recipient.toEmail,
       userId: params.userId,
       playerName: params.playerName,
       submissionId: params.submissionId,
+      audience: recipient.audience,
+      recipientFirstName:
+        recipient.audience === "player" && playerFirstName
+          ? playerFirstName
+          : recipient.recipientFirstName,
+      primaryFocus: drillFields.primaryFocus,
+      firstDrillLabel: drillFields.firstDrillLabel,
+      drillHref,
       recommendedDrillIds: params.recommendedDrills,
     });
   }
-
-  void sendSecondEmailCoachResponseCopy({
-    userId: params.userId,
-    playerName: params.playerName,
-    submissionId: params.submissionId,
-    submissionType: "SWING_ANALYSIS",
-    responseMode: "WRITTEN",
-    membershipTier: params.membershipTier,
-    writtenResponse: params.responseText,
-    recommendedDrillIds: params.recommendedDrills,
-  });
 }
 
 function buildTeamLabel(user: {
@@ -172,13 +188,12 @@ export async function sendQuickWrittenReportForSubmission(params: {
 
   await deliverQuickWrittenReportEmails({
     userId: updated.userId,
-    userEmail: updated.userEmail,
     playerName: updated.playerName,
     submissionId: updated.id,
-    membershipTier: existing.user.membershipTier,
-    responseText,
+    areasToImprove: params.sections.areasToImprove,
+    recommendedDrillLines: params.sections.recommendedDrills,
+    libraryDrillIds: reportLibraryDrillIds,
     recommendedDrills,
-    evaluationPdfR2Key,
   });
 
   void sendCoachResponsePush({
@@ -244,13 +259,12 @@ export async function resendQuickWrittenReportForSubmission(submissionId: string
 
   await deliverQuickWrittenReportEmails({
     userId: existing.userId,
-    userEmail: existing.userEmail,
     playerName: existing.playerName,
     submissionId: existing.id,
-    membershipTier: existing.user.membershipTier,
-    responseText: existing.responseText ?? "",
+    areasToImprove: existing.reportAreasToImprove,
+    recommendedDrillLines: existing.reportRecommendedDrillLines,
+    libraryDrillIds: existing.reportLibraryDrillIds,
     recommendedDrills,
-    evaluationPdfR2Key: existing.evaluationPdfR2Key!,
   });
 
   return { ok: true as const, submissionId: existing.id };

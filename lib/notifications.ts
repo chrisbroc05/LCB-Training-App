@@ -31,6 +31,10 @@ import {
   type SwingSubmissionConfirmationVariant,
 } from "@/lib/coaching-submission-confirmation-shared";
 import { buildEvaluationReportPdfEmailUrl } from "@/lib/evaluation-report-pdf-token";
+import {
+  buildSwingReportReadyEmailContent,
+  swingReportPlayerFirstName,
+} from "@/lib/swing-report-email-shared";
 
 function getNotificationRecipient() {
   const notificationEmail = process.env.NOTIFICATION_EMAIL;
@@ -553,33 +557,33 @@ export async function sendPlayerEvaluationReportEmail(params: {
   userId: string;
   playerName: string;
   submissionId: string;
+  audience: "player" | "parent";
+  recipientFirstName: string;
+  primaryFocus?: string | null;
+  firstDrillLabel?: string | null;
+  drillHref: string;
   recommendedDrillIds?: string[];
 }) {
-  const firstName = params.playerName.trim().split(/\s+/)[0] ?? "";
   const profileUrl = buildSubmissionResponseUrl("SWING_ANALYSIS", params.submissionId);
   const pdfUrl = buildEvaluationReportPdfEmailUrl(params.submissionId, params.userId);
-  const subject = firstName
-    ? `${firstName}, your swing report is ready`
-    : "Your swing report is ready";
-
-  const bodyContentHtml = `<h1 style="margin:0 0 20px 0; font-family:Arial, Helvetica, sans-serif; font-size:28px; line-height:1.3; font-weight:700; color:#0A1628;">Your Swing Report is ready.</h1>
-              <p style="margin:0 0 24px 0; font-family:Arial, Helvetica, sans-serif; font-size:16px; line-height:1.7; color:#0A1628;">Coach Broc finished your written swing report. Read it in the app or download the PDF.</p>
-              ${buildEmailButton("View in the app", profileUrl)}
-              ${buildEmailButton("Download PDF", pdfUrl)}`;
-
-  const html = buildMemberEmailHtml({ title: subject, bodyContentHtml });
-  const text = `Your Swing Report is ready.
-
-View in the app: ${profileUrl}
-Download PDF: ${pdfUrl}`;
+  const content = buildSwingReportReadyEmailContent({
+    audience: params.audience,
+    recipientFirstName: params.recipientFirstName,
+    playerFirstName: swingReportPlayerFirstName(params.playerName),
+    primaryFocus: params.primaryFocus ?? null,
+    firstDrillLabel: params.firstDrillLabel ?? null,
+    drillHref: params.drillHref,
+    reportUrl: profileUrl,
+    pdfUrl,
+  });
 
   await sendNotificationEmail({
     from: process.env.NOTIFICATION_EMAIL,
     to: params.toEmail,
     replyTo: EMAIL_REPLY_TO,
-    subject,
-    text,
-    html,
+    subject: content.subject,
+    text: content.text,
+    html: content.html,
   });
 }
 

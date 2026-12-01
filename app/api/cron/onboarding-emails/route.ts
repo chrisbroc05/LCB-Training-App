@@ -11,6 +11,7 @@ import {
   shouldRunCommissionMonthlyReportToday,
 } from "@/lib/membership-emails-cron-server";
 import { runPendingCommissionFeeResolution } from "@/lib/membership-payment-stripe-fee-server";
+import { runSwingReportFollowupEmails } from "@/lib/swing-report-followup-scheduler";
 
 function isAuthorized(request: Request) {
   const secret = process.env.ONBOARDING_CRON_SECRET;
@@ -64,6 +65,7 @@ export async function POST(request: Request) {
 
     const marketingResult = await runMarketingEmailScheduler({ dryRun, now });
     const leadResult = await runLeadEmailScheduler({ now, dryRun });
+    const swingReportFollowupResult = await runSwingReportFollowupEmails({ dryRun, now });
     const renewalResult = await runAnnualRenewalReminderEmails({ now, dryRun });
     const commissionResult = shouldRunCommissionMonthlyReportToday(now)
       ? await runCommissionMonthlyReportEmail({ now, dryRun })
@@ -99,6 +101,15 @@ export async function POST(request: Request) {
         skipped: marketingResult.skipped,
         errors: marketingResult.errors,
         previews: marketingResult.previews,
+      },
+      swingReportFollowup: {
+        scanned: swingReportFollowupResult.scanned,
+        sent: swingReportFollowupResult.sent,
+        skipped: swingReportFollowupResult.skipped,
+        errors: swingReportFollowupResult.errors,
+        featureStartAt: swingReportFollowupResult.featureStartAt,
+        window: swingReportFollowupResult.window,
+        previews: swingReportFollowupResult.previews,
       },
       lead: {
         sent: leadResult.sent,
