@@ -8,7 +8,10 @@ import {
   RECRUITING_SCHOOL_LIST_PUSH_URL,
   serializeRecruitingProfile,
 } from "@/lib/recruiting-shared";
-import { programAgeGroupLabel } from "@/lib/recruiting-server";
+import {
+  getRecruitingTestingSnapshotForUser,
+  programAgeGroupLabel,
+} from "@/lib/recruiting-server";
 import { buildPushDedupeKey, sendPushToUser } from "@/lib/push-send";
 import { splitFullName } from "@/lib/player-profile";
 import { prisma } from "@/lib/prisma";
@@ -40,15 +43,18 @@ export async function GET(_request: Request, context: RouteContext) {
   const firstName =
     user.playerFirstName?.trim() || splitFullName(user.name).firstName || "Player";
   const profile = serializeRecruitingProfile(user.recruitingProfile);
+  const testingSnapshot = await getRecruitingTestingSnapshotForUser(id);
   const copyText = buildRecruitingCopyForResearch({
     firstName,
     ageGroupLabel: programAgeGroupLabel(user.programEnrollment?.ageGroup),
     profile,
+    testingSnapshot,
   });
 
   return NextResponse.json({
     profile,
     copyText,
+    testingSnapshot,
     firstName,
     ageGroupLabel: programAgeGroupLabel(user.programEnrollment?.ageGroup),
   });

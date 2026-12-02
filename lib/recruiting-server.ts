@@ -2,14 +2,19 @@ import "server-only";
 
 import {
   emptyRecruitingAnswers,
+  isRecruitingBats,
   isRecruitingGpaRange,
   isRecruitingLevel,
   isRecruitingLocation,
   isRecruitingPosition,
   isRecruitingScholarshipImportance,
   isRecruitingSchoolSize,
+  isRecruitingThrows,
+  RECRUITING_TESTING_METRIC_KEYS,
   type RecruitingAnswersInput,
+  type RecruitingTestingSnapshot,
 } from "@/lib/recruiting-shared";
+import { getMyTestingSummaryForUser } from "@/lib/testing-server";
 import { prisma } from "@/lib/prisma";
 
 function optionalTrimmedString(value: unknown, maxLen: number) {
@@ -37,6 +42,39 @@ function optionalHttpUrl(value: unknown) {
   } catch {
     return null;
   }
+}
+
+function optionalFloat(value: unknown): number | null | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (value === null || value === "") {
+    return null;
+  }
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value;
+  }
+  if (typeof value === "string" && value.trim()) {
+    const parsed = Number(value.trim());
+    if (Number.isFinite(parsed)) {
+      return parsed;
+    }
+  }
+  return undefined;
+}
+
+function optionalInt(value: unknown): number | null | undefined {
+  const asFloat = optionalFloat(value);
+  if (asFloat === undefined) {
+    return undefined;
+  }
+  if (asFloat === null) {
+    return null;
+  }
+  if (!Number.isInteger(asFloat)) {
+    return undefined;
+  }
+  return asFloat;
 }
 
 export function parseRecruitingAnswersBody(body: unknown): {
@@ -113,11 +151,78 @@ export function parseRecruitingAnswersBody(body: unknown): {
 
   const videoUrl = optionalHttpUrl(raw.videoUrl);
   if (typeof raw.videoUrl === "string" && raw.videoUrl.trim() && !videoUrl) {
-    return { ok: false, error: "Video link must be an http or https URL." };
+    return { ok: false, error: "Skills video link must be an http or https URL." };
   }
   answers.videoUrl = videoUrl;
 
   answers.notesForCoach = optionalTrimmedString(raw.notesForCoach, 2000);
+
+  const bats = optionalTrimmedString(raw.bats, 8);
+  if (bats && !isRecruitingBats(bats)) {
+    return { ok: false, error: "Invalid bats value." };
+  }
+  answers.bats = bats;
+
+  const throwsHand = optionalTrimmedString(raw.throws, 8);
+  if (throwsHand && !isRecruitingThrows(throwsHand)) {
+    return { ok: false, error: "Invalid throws value." };
+  }
+  answers.throws = throwsHand;
+
+  answers.highSchool = optionalTrimmedString(raw.highSchool, 120);
+  answers.graduationCityState = optionalTrimmedString(raw.graduationCityState, 120);
+  answers.currentTravelTeam = optionalTrimmedString(raw.currentTravelTeam, 120);
+  answers.height = optionalTrimmedString(raw.height, 40);
+  answers.statesInterestedIn = optionalTrimmedString(raw.statesInterestedIn, 200);
+  answers.actSat = optionalTrimmedString(raw.actSat, 80);
+
+  const weightLbs = optionalInt(raw.weightLbs);
+  if (raw.weightLbs !== undefined && weightLbs === undefined) {
+    return { ok: false, error: "Invalid weight." };
+  }
+  if (weightLbs !== undefined) {
+    answers.weightLbs = weightLbs;
+  }
+
+  const sixtyYardTime = optionalFloat(raw.sixtyYardTime);
+  if (raw.sixtyYardTime !== undefined && sixtyYardTime === undefined) {
+    return { ok: false, error: "Invalid 60-yard time." };
+  }
+  if (sixtyYardTime !== undefined) {
+    answers.sixtyYardTime = sixtyYardTime;
+  }
+
+  const exitVeloMph = optionalFloat(raw.exitVeloMph);
+  if (raw.exitVeloMph !== undefined && exitVeloMph === undefined) {
+    return { ok: false, error: "Invalid exit velo." };
+  }
+  if (exitVeloMph !== undefined) {
+    answers.exitVeloMph = exitVeloMph;
+  }
+
+  const infieldThrowVeloMph = optionalFloat(raw.infieldThrowVeloMph);
+  if (raw.infieldThrowVeloMph !== undefined && infieldThrowVeloMph === undefined) {
+    return { ok: false, error: "Invalid infield throw velo." };
+  }
+  if (infieldThrowVeloMph !== undefined) {
+    answers.infieldThrowVeloMph = infieldThrowVeloMph;
+  }
+
+  const outfieldThrowVeloMph = optionalFloat(raw.outfieldThrowVeloMph);
+  if (raw.outfieldThrowVeloMph !== undefined && outfieldThrowVeloMph === undefined) {
+    return { ok: false, error: "Invalid outfield throw velo." };
+  }
+  if (outfieldThrowVeloMph !== undefined) {
+    answers.outfieldThrowVeloMph = outfieldThrowVeloMph;
+  }
+
+  const pitchingVeloMph = optionalFloat(raw.pitchingVeloMph);
+  if (raw.pitchingVeloMph !== undefined && pitchingVeloMph === undefined) {
+    return { ok: false, error: "Invalid pitching velo." };
+  }
+  if (pitchingVeloMph !== undefined) {
+    answers.pitchingVeloMph = pitchingVeloMph;
+  }
 
   return { ok: true, answers };
 }
@@ -143,4 +248,45 @@ export function programAgeGroupLabel(ageGroup: string | null | undefined) {
     default:
       return ageGroup?.trim() || null;
   }
+}
+
+/** Players with recruiting help on and no coach school list yet. */
+export async function countRecruitingWaitingOnList() {
+  return prisma.recruitingProfile.count({
+    where: {
+      enabled: true,
+      OR: [{ coachSchoolList: null }, { coachSchoolList: "" }],
+      user: { isTestAccount: false },
+    },
+  });
+}
+
+export async function getRecruitingTestingSnapshotForUser(
+  userId: string,
+): Promise<RecruitingTestingSnapshot | null> {
+  const summary = await getMyTestingSummaryForUser(userId);
+  if (!summary || summary.metrics.length === 0) {
+    return null;
+  }
+
+  const wanted = new Set<string>(RECRUITING_TESTING_METRIC_KEYS);
+  const metrics = summary.metrics
+    .filter((metric) => wanted.has(metric.key) && metric.latest && metric.latest.best != null)
+    .map((metric) => ({
+      key: metric.key,
+      label: metric.label,
+      unit: metric.unit,
+      value: metric.latest!.best as number,
+      date: metric.latest!.date,
+    }));
+
+  if (metrics.length === 0) {
+    return null;
+  }
+
+  const dates = metrics.map((metric) => metric.date).sort();
+  return {
+    testDate: dates[dates.length - 1] ?? null,
+    metrics,
+  };
 }

@@ -9,6 +9,8 @@ import {
   labelForRecruitingLocation,
   labelForRecruitingScholarship,
   labelForRecruitingSchoolSize,
+  RECRUITING_HOMETOWN_LABEL,
+  RECRUITING_SKILLS_VIDEO_LABEL,
   type RecruitingProfileView,
 } from "@/lib/recruiting-shared";
 
@@ -145,20 +147,67 @@ export default function AdminMemberRecruitingPanel({ memberId }: AdminMemberRecr
           value={profile.levelsOpenTo.length > 0 ? profile.levelsOpenTo.join(", ") : ""}
         />
         <AnswerRow
+          label="Bats / Throws"
+          value={
+            profile.bats || profile.throws
+              ? `${profile.bats ?? "--"} / ${profile.throws ?? "--"}`
+              : ""
+          }
+        />
+        <AnswerRow label="High school" value={profile.highSchool ?? ""} />
+        <AnswerRow label={RECRUITING_HOMETOWN_LABEL} value={profile.graduationCityState ?? ""} />
+        <AnswerRow label="Current travel/club team" value={profile.currentTravelTeam ?? ""} />
+        <AnswerRow
+          label="Height / weight"
+          value={
+            profile.height || profile.weightLbs != null
+              ? `${profile.height ?? "--"} / ${
+                  profile.weightLbs != null ? `${profile.weightLbs} lbs` : "--"
+                }`
+              : ""
+          }
+        />
+        <AnswerRow
+          label="60-yard"
+          value={profile.sixtyYardTime != null ? String(profile.sixtyYardTime) : ""}
+        />
+        <AnswerRow
+          label="Exit velo"
+          value={profile.exitVeloMph != null ? `${profile.exitVeloMph} mph` : ""}
+        />
+        <AnswerRow
+          label="Infield throw"
+          value={
+            profile.infieldThrowVeloMph != null ? `${profile.infieldThrowVeloMph} mph` : ""
+          }
+        />
+        <AnswerRow
+          label="Outfield throw"
+          value={
+            profile.outfieldThrowVeloMph != null ? `${profile.outfieldThrowVeloMph} mph` : ""
+          }
+        />
+        <AnswerRow
+          label="Pitching velo"
+          value={profile.pitchingVeloMph != null ? `${profile.pitchingVeloMph} mph` : ""}
+        />
+        <AnswerRow
           label="Location"
           value={labelForRecruitingLocation(profile.locationPreference)}
         />
+        <AnswerRow label="States interested in" value={profile.statesInterestedIn ?? ""} />
         <AnswerRow
           label="School size"
           value={labelForRecruitingSchoolSize(profile.schoolSize)}
         />
         <AnswerRow label="Major / study" value={profile.majorOrStudy ?? ""} />
         <AnswerRow label="GPA range" value={profile.gpaRange ?? ""} />
+        <AnswerRow label="ACT/SAT" value={profile.actSat ?? ""} />
         <AnswerRow
           label="Scholarship"
           value={labelForRecruitingScholarship(profile.scholarshipImportance)}
         />
-        <AnswerRow label="Video link" value={profile.videoUrl ?? ""} />
+        <AnswerRow label={RECRUITING_SKILLS_VIDEO_LABEL} value={profile.videoUrl ?? ""} />
         <AnswerRow label="Notes" value={profile.notesForCoach ?? ""} />
       </div>
 

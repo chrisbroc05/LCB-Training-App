@@ -14,6 +14,7 @@ import AdminViewToggleInline from "@/app/AdminViewToggleInline";
 
 type NavCounts = {
   coachingBadge: number;
+  membersWaitingOnListBadge?: number;
 };
 
 function navLinkClass(active: boolean) {
@@ -56,6 +57,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   }, [pathname]);
 
   const coachingBadge = navCounts?.coachingBadge ?? 0;
+  const membersWaitingOnListBadge = navCounts?.membersWaitingOnListBadge ?? 0;
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-1 gap-0 md:gap-8">
@@ -72,17 +74,23 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
               <nav className="space-y-1">
                 {section.items.map((item) => {
                   const active = isNavItemActive(pathname, item);
-                  const showBadge =
+                  const badgeCount =
                     section.id === "coaching" &&
                     item.href === ADMIN_ROUTES.coaching.reviews &&
-                    coachingBadge > 0;
+                    coachingBadge > 0
+                      ? coachingBadge
+                      : section.id === "players" &&
+                          item.href === ADMIN_ROUTES.players.members &&
+                          membersWaitingOnListBadge > 0
+                        ? membersWaitingOnListBadge
+                        : 0;
                   return (
                     <Link key={item.href} href={item.href} className={navLinkClass(active)}>
                       <span className="flex min-w-0 items-center justify-between gap-2 pl-0.5">
                         <span className="min-w-0 truncate">{item.label}</span>
-                        {showBadge ? (
+                        {badgeCount > 0 ? (
                           <span className="shrink-0 rounded-full bg-[#22c55e] px-2 py-0.5 text-xs font-semibold text-black">
-                            {coachingBadge > 99 ? "99+" : coachingBadge}
+                            {badgeCount > 99 ? "99+" : badgeCount}
                           </span>
                         ) : null}
                       </span>

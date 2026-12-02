@@ -363,6 +363,20 @@ model RecruitingProfile {
   scholarshipImportance String?
   videoUrl              String?
   notesForCoach         String?
+  bats                  String?
+  throws                String?
+  highSchool            String?
+  graduationCityState   String?
+  currentTravelTeam     String?
+  height                String?
+  weightLbs             Int?
+  sixtyYardTime         Float?
+  exitVeloMph           Float?
+  infieldThrowVeloMph   Float?
+  outfieldThrowVeloMph  Float?
+  pitchingVeloMph       Float?
+  statesInterestedIn    String?
+  actSat                String?
   coachSchoolList       String?
   answersUpdatedAt      DateTime?
   schoolListUpdatedAt   DateTime?

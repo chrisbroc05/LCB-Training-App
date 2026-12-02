@@ -10,6 +10,7 @@ import { getChicagoDayEnd, getChicagoDayStart } from "@/lib/program-email-chicag
 
 import { buildAdminTodayInsights } from "@/lib/admin-today-insights-server";
 import type { AdminTodayAttention, AdminTodaySnapshot } from "@/lib/admin-today-shared";
+import { countRecruitingWaitingOnList } from "@/lib/recruiting-server";
 
 export type { AdminTodayAttention, AdminTodaySnapshot } from "@/lib/admin-today-shared";
 
@@ -117,12 +118,16 @@ export async function buildAdminTodaySnapshot(now = new Date()): Promise<AdminTo
 }
 
 export async function buildAdminNavCounts(now = new Date()) {
-  const snapshot = await buildAdminTodaySnapshot(now);
+  const [snapshot, membersWaitingOnListBadge] = await Promise.all([
+    buildAdminTodaySnapshot(now),
+    countRecruitingWaitingOnList(),
+  ]);
   return {
     coachingBadge:
       snapshot.videoReviewsWaiting +
       snapshot.writtenReportsWaiting +
       snapshot.unreadMessagesCount,
+    membersWaitingOnListBadge,
     videoReviewsWaiting: snapshot.videoReviewsWaiting,
     writtenReportsWaiting: snapshot.writtenReportsWaiting,
     unreadMessagesCount: snapshot.unreadMessagesCount,
