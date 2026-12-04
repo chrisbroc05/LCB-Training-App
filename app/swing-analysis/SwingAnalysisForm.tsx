@@ -116,14 +116,18 @@ export default function SwingAnalysisForm({
     }
 
     if (uploadProgress !== null && uploadProgress < 100) {
-      return `Uploading video... ${uploadProgress}%`;
+      return `Uploading... ${uploadProgress}%`;
     }
 
     if (videoUploadProcessing) {
       return "Processing video...";
     }
 
-    return "Submitting...";
+    if (uploadProgress !== null) {
+      return "Uploading...";
+    }
+
+    return "Uploading...";
   })();
 
   const finishAfterSubmit = () => {

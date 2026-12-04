@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { getFreeSwingAnalysisResponseMode } from "@/lib/free-swing-analysis-response-server";
 import { getReportsQueueReviewTracks } from "@/lib/reports-queue-shared";
 import { formatCoachingReviewTrackAdminLabel } from "@/lib/coaching-review-track-display-shared";
+import { isPossibleDuplicateAmongSiblings } from "@/lib/swing-submission-admin-shared";
 
 type SubmissionType = "swing" | "mental";
 
@@ -19,7 +20,11 @@ export async function GET(request: Request) {
   const type = (searchParams.get("type") ?? "swing") as SubmissionType;
 
   if (type === "mental") {
+    const emailFilter = (searchParams.get("email") ?? "").trim().toLowerCase();
     const submissions = await prisma.mentalGameSubmission.findMany({
+      where: emailFilter
+        ? { userEmail: { contains: emailFilter, mode: "insensitive" } }
+        : undefined,
       orderBy: { createdAt: "desc" },
       select: {
         id: true,
@@ -52,29 +57,59 @@ export async function GET(request: Request) {
 
   const freeSwingMode = await getFreeSwingAnalysisResponseMode();
   const reportsQueueTracks = getReportsQueueReviewTracks(freeSwingMode);
+  const emailFilter = (searchParams.get("email") ?? "").trim().toLowerCase();
+  const includeHidden = searchParams.get("includeHidden") === "1";
+  const possibleDuplicatesOnly = searchParams.get("possibleDuplicates") === "1";
 
-  const submissions = await prisma.swingAnalysisSubmission.findMany({
-    where: {
-      OR: [
-        { reviewTrack: null },
-        { reviewTrack: { notIn: reportsQueueTracks } },
-      ],
-    },
-    orderBy: { createdAt: "desc" },
-    select: {
-      id: true,
-      playerName: true,
-      createdAt: true,
-      userEmail: true,
-      status: true,
-      memberVimeoLink: true,
-      reviewTrack: true,
-      user: { select: { programEnrollment: { select: { id: true } } } },
-    },
-  });
+  const videoQueueWhere = {
+    OR: [{ reviewTrack: null }, { reviewTrack: { notIn: reportsQueueTracks } }],
+  };
 
-  return NextResponse.json({
-    submissions: submissions.map((submission) => ({
+  const [submissions, siblingRows] = await Promise.all([
+    prisma.swingAnalysisSubmission.findMany({
+      where: {
+        AND: [
+          videoQueueWhere,
+          includeHidden ? {} : { hiddenFromQueue: false },
+          emailFilter
+            ? { userEmail: { contains: emailFilter, mode: "insensitive" } }
+            : {},
+        ],
+      },
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        userId: true,
+        playerName: true,
+        createdAt: true,
+        userEmail: true,
+        status: true,
+        memberVimeoLink: true,
+        reviewTrack: true,
+        hiddenFromQueue: true,
+        user: { select: { programEnrollment: { select: { id: true } } } },
+      },
+    }),
+    // Include hidden rows so "Possible duplicate" stays accurate after mark-as-duplicate.
+    prisma.swingAnalysisSubmission.findMany({
+      where: videoQueueWhere,
+      select: {
+        id: true,
+        userId: true,
+        createdAt: true,
+      },
+    }),
+  ]);
+
+  const mapped = submissions.map((submission) => {
+    const possibleDuplicate = isPossibleDuplicateAmongSiblings({
+      id: submission.id,
+      userId: submission.userId,
+      createdAt: submission.createdAt,
+      siblings: siblingRows,
+    });
+
+    return {
       id: submission.id,
       playerName: submission.playerName,
       createdAt: submission.createdAt,
@@ -84,6 +119,14 @@ export async function GET(request: Request) {
       badgeStatus: submission.status === "PENDING" ? "PENDING" : "RESPONDED",
       hasMemberVimeoLink: Boolean(submission.memberVimeoLink),
       poolLabel: formatCoachingReviewTrackAdminLabel(submission.reviewTrack),
-    })),
+      hiddenFromQueue: submission.hiddenFromQueue,
+      possibleDuplicate,
+    };
+  });
+
+  return NextResponse.json({
+    submissions: possibleDuplicatesOnly
+      ? mapped.filter((submission) => submission.possibleDuplicate)
+      : mapped,
   });
 }

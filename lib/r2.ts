@@ -3,6 +3,7 @@ import "server-only";
 import { randomUUID } from "crypto";
 import { Readable } from "stream";
 import {
+  DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
   ListObjectsV2Command,
@@ -298,6 +299,21 @@ export async function headR2Object(key: string) {
     }),
   );
 }
+
+export async function deleteR2Object(key: string) {
+  if (!isValidR2ObjectKey(key)) {
+    throw new Error("Invalid R2 object key.");
+  }
+
+  const { bucketName } = getR2Config();
+  await getR2Client().send(
+    new DeleteObjectCommand({
+      Bucket: bucketName,
+      Key: key,
+    }),
+  );
+}
+
 
 export function getR2ObjectFileName(key: string) {
   return sanitizeFileName(key.split("/").pop() ?? "submission-video.mp4");

@@ -37,6 +37,7 @@ export async function buildAdminTodaySnapshot(now = new Date()): Promise<AdminTo
     prisma.swingAnalysisSubmission.count({
       where: {
         status: { in: ["PENDING", "REVIEWING"] },
+        hiddenFromQueue: false,
         OR: [{ reviewTrack: null }, { reviewTrack: { notIn: reportsQueueTracks } }],
       },
     }),

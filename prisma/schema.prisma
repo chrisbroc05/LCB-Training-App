@@ -1191,6 +1191,8 @@ model SwingAnalysisSubmission {
   evaluationPdfR2Key           String?
   respondedAt                  DateTime?
   reportFollowupEmailSentAt    DateTime?
+  /** Admin "Mark as duplicate" - hidden from the video reviews queue. */
+  hiddenFromQueue              Boolean                      @default(false)
   createdAt                    DateTime                     @default(now())
   updatedAt                    DateTime                     @updatedAt
   user                         User                         @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -1200,6 +1202,7 @@ model SwingAnalysisSubmission {
   @@index([reviewTrack, status, createdAt])
   @@index([status, respondedAt])
   @@index([reportFollowupEmailSentAt, respondedAt])
+  @@index([hiddenFromQueue, createdAt])
 }
 
 model SwingAnalysisReportEditLog {

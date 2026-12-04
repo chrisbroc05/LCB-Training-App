@@ -18,6 +18,7 @@ import {
 } from "@/lib/coaching-submissions-shared";
 import type { FreeSwingAnalysisResponseMode } from "@/lib/free-swing-analysis-response-shared";
 import { getFreeSwingAnalysisResponseMode } from "@/lib/free-swing-analysis-response-server";
+import { FREE_SWING_ALREADY_USED_MESSAGE } from "@/lib/swing-submission-admin-shared";
 import { getReportsQueueReviewTracks } from "@/lib/reports-queue-shared";
 import {
   isPoolEligibleNow,
@@ -131,6 +132,20 @@ export async function getCoachingSubmissionAvailabilityForUser(userId: string) {
     userId,
     freeSwingMode,
   );
+
+  // Heal / lock FREE accounts that already submitted before the flag was set on create.
+  if (
+    fields.membershipTier === "FREE" &&
+    !fields.freeSubmissionUsed &&
+    (await userHasExistingFreeSwingSubmission(userId))
+  ) {
+    await prisma.user.update({
+      where: { id: userId },
+      data: { freeSubmissionUsed: true },
+    });
+    fields.freeSubmissionUsed = true;
+  }
+
   return getCoachingSubmissionAvailability(fields, new Date(), {
     hasPendingQuickWrittenReport,
   });
@@ -278,15 +293,14 @@ async function consumeFromRequestedPool(
   }
 
   if (poolId === "free-once") {
-    await tx.user.update({ where: { id: userId }, data: periodSync });
-    const freeTrack: CoachingReviewTrack | null =
-      freeSwingMode === "WRITTEN_REPORT" ? "FREE_ONCE" : null;
-    return {
-      ok: true as const,
+    return consumeFreeSwingQuota({
+      tx,
+      userId,
+      syncedUser,
       availability,
-      membershipTier: syncedUser.membershipTier,
-      reviewTrack: freeTrack,
-    };
+      periodSync,
+      freeSwingMode,
+    });
   }
 
   if (poolId === "extra-review") {
@@ -316,6 +330,92 @@ async function consumeFromRequestedPool(
   }
 
   return { ok: false as const, availability, membershipTier: syncedUser.membershipTier };
+}
+
+
+async function userHasExistingFreeSwingSubmission(
+  userId: string,
+  tx?: CoachingSubmissionTransactionClient,
+) {
+  const client = tx ?? prisma;
+  const existing = await client.swingAnalysisSubmission.findFirst({
+    where: {
+      userId,
+      OR: [{ reviewTrack: null }, { reviewTrack: "FREE_ONCE" }],
+    },
+    select: { id: true },
+  });
+  return Boolean(existing);
+}
+
+async function consumeFreeSwingQuota(params: {
+  tx: CoachingSubmissionTransactionClient;
+  userId: string;
+  syncedUser: {
+    membershipTier: DatabaseTier;
+    freeSubmissionUsed: boolean;
+  };
+  availability: CoachingSubmissionAvailability;
+  periodSync: {
+    coachingSubmissionPeriod: string | null;
+    coachingSubmissionsUsedThisMonth: number;
+    eliteRolloverCredits: number;
+  };
+  freeSwingMode: FreeSwingAnalysisResponseMode;
+}) {
+  const { tx, userId, syncedUser, availability, periodSync, freeSwingMode } = params;
+
+  if (syncedUser.freeSubmissionUsed || (await userHasExistingFreeSwingSubmission(userId, tx))) {
+    if (!syncedUser.freeSubmissionUsed) {
+      await tx.user.update({
+        where: { id: userId },
+        data: {
+          ...periodSync,
+          freeSubmissionUsed: true,
+        },
+      });
+    }
+    return {
+      ok: false as const,
+      availability: {
+        ...availability,
+        canSubmit: false,
+        lockReason: "free-used" as const,
+        remaining: 0,
+      },
+      membershipTier: syncedUser.membershipTier,
+    };
+  }
+
+  const updated = await tx.user.updateMany({
+    where: { id: userId, freeSubmissionUsed: false },
+    data: {
+      ...periodSync,
+      freeSubmissionUsed: true,
+    },
+  });
+
+  if (updated.count === 0) {
+    return {
+      ok: false as const,
+      availability: {
+        ...availability,
+        canSubmit: false,
+        lockReason: "free-used" as const,
+        remaining: 0,
+      },
+      membershipTier: syncedUser.membershipTier,
+    };
+  }
+
+  const freeTrack: CoachingReviewTrack | null =
+    freeSwingMode === "WRITTEN_REPORT" ? "FREE_ONCE" : null;
+  return {
+    ok: true as const,
+    availability,
+    membershipTier: syncedUser.membershipTier,
+    reviewTrack: freeTrack,
+  };
 }
 
 export async function consumeCoachingSubmission(
@@ -480,15 +580,14 @@ export async function consumeCoachingSubmission(
   }
 
   if (effective === "FREE") {
-    await tx.user.update({ where: { id: userId }, data: periodSync });
-    const reviewTrack: CoachingReviewTrack | null =
-      freeSwingMode === "WRITTEN_REPORT" ? "FREE_ONCE" : null;
-    return {
-      ok: true as const,
+    return consumeFreeSwingQuota({
+      tx,
+      userId,
+      syncedUser,
       availability,
-      membershipTier: syncedUser.membershipTier,
-      reviewTrack,
-    };
+      periodSync,
+      freeSwingMode,
+    });
   }
 
   if (syncedUser.membershipTier === "MEMORABLE") {
@@ -602,7 +701,7 @@ export function getCoachingSubmissionLimitError(
   }
 
   if (lockReason === "free-used") {
-    return "Your one free submission has already been used. Please upgrade to continue.";
+    return FREE_SWING_ALREADY_USED_MESSAGE;
   }
 
   if (lockReason === "monthly-limit") {

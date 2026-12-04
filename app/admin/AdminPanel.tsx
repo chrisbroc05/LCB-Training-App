@@ -55,6 +55,8 @@ type SubmissionListItem = {
   badgeStatus: "PENDING" | "RESPONDED";
   hasMemberVimeoLink?: boolean;
   poolLabel?: string | null;
+  hiddenFromQueue?: boolean;
+  possibleDuplicate?: boolean;
 };
 
 type MemberProfileSummary = {
@@ -169,6 +171,13 @@ export default function AdminPanel({ mode = "full" }: AdminPanelProps) {
   const [pendingPosterSource, setPendingPosterSource] = useState<File | null>(null);
   const [responseVideoUploadAttempted, setResponseVideoUploadAttempted] = useState(false);
   const [selectedRecommendedDrills, setSelectedRecommendedDrills] = useState<string[]>([]);
+  const [emailFilterDraft, setEmailFilterDraft] = useState("");
+  const [emailFilter, setEmailFilter] = useState("");
+  const [possibleDuplicatesOnly, setPossibleDuplicatesOnly] = useState(false);
+  const [includeHidden, setIncludeHidden] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [cleanupBusy, setCleanupBusy] = useState(false);
+  const [listReloadKey, setListReloadKey] = useState(0);
 
   useEffect(() => {
     const tabParam = searchParams.get("tab");
@@ -187,30 +196,51 @@ export default function AdminPanel({ mode = "full" }: AdminPanelProps) {
 
     const loadList = async () => {
       setLoadingList(true);
-      const responseResult = await adminFetchJson(`/api/admin/submissions?type=${tab}`);
+      const params = new URLSearchParams({ type: tab });
+      if (emailFilter.trim()) {
+        params.set("email", emailFilter.trim());
+      }
+      if (tab === "swing" && possibleDuplicatesOnly) {
+        params.set("possibleDuplicates", "1");
+      }
+      if (tab === "swing" && includeHidden) {
+        params.set("includeHidden", "1");
+      }
+      const responseResult = await adminFetchJson(`/api/admin/submissions?${params.toString()}`);
       setLoadingList(false);
       if (!responseResult.ok) {
         setItems([]);
+        setSelectedIds([]);
         return;
       }
 
       const data = (responseResult.data) as { submissions: SubmissionListItem[] };
       setItems(data.submissions);
+      setSelectedIds((current) => current.filter((id) => data.submissions.some((item) => item.id === id)));
       const submissionId =
         searchParams.get("submissionId") ?? searchParams.get("id");
-      if (submissionId && data.submissions.some((item) => item.id === submissionId)) {
-        setSelectedId(submissionId);
-      } else {
-        setSelectedId(null);
-      }
-      setDetail(null);
+      setSelectedId((current) => {
+        if (submissionId && data.submissions.some((item) => item.id === submissionId)) {
+          return submissionId;
+        }
+        if (current && data.submissions.some((item) => item.id === current)) {
+          return current;
+        }
+        return null;
+      });
+      setDetail((current) => {
+        if (!current) {
+          return null;
+        }
+        return data.submissions.some((item) => item.id === current.id) ? current : null;
+      });
       setSendError("");
       setShowResponseModal(false);
       setResponseSummary("");
     };
 
     void loadList();
-  }, [tab, searchParams]);
+  }, [tab, searchParams, emailFilter, possibleDuplicatesOnly, includeHidden, listReloadKey]);
 
   useEffect(() => {
     if (tab === "goal" || !selectedId) {
@@ -297,6 +327,85 @@ export default function AdminPanel({ mode = "full" }: AdminPanelProps) {
 
   const canInlineFallbackVideo = fallbackVideoUrl ? canInlineResponseVideo(fallbackVideoUrl) : false;
   const storedSubmissionVideo = detail?.submittedVideo || detail?.videoPath || null;
+
+  function toggleSelectedId(id: string) {
+    setSelectedIds((current) =>
+      current.includes(id) ? current.filter((value) => value !== id) : [...current, id],
+    );
+  }
+
+  async function reloadSwingList() {
+    setListReloadKey((value) => value + 1);
+  }
+
+  async function markSelectedAsDuplicate(hiddenFromQueue: boolean) {
+    if (tab !== "swing" || !selectedId) {
+      return;
+    }
+    const confirmed = window.confirm(
+      hiddenFromQueue
+        ? "Hide this submission from the video reviews queue? The record and videos stay saved."
+        : "Show this submission in the video reviews queue again?",
+    );
+    if (!confirmed) {
+      return;
+    }
+
+    setCleanupBusy(true);
+    setSendError("");
+    const result = await adminFetchJson(`/api/admin/submissions/swing/${selectedId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ hiddenFromQueue }),
+    });
+    setCleanupBusy(false);
+    if (!result.ok) {
+      setSendError(result.userMessage || "Could not update duplicate status.");
+      return;
+    }
+    if (hiddenFromQueue && !includeHidden) {
+      setSelectedId(null);
+      setDetail(null);
+    }
+    await reloadSwingList();
+  }
+
+  async function permanentlyDeleteIds(ids: string[]) {
+    if (tab !== "swing" || ids.length === 0) {
+      return;
+    }
+    const label = ids.length === 1 ? "this submission" : `${ids.length} submissions`;
+    const confirmed = window.confirm(
+      `Permanently delete ${label}? This cannot be undone. It removes the database record and deletes uploaded videos/posters/response media/evaluation PDFs from R2 storage. The member account stays.`,
+    );
+    if (!confirmed) {
+      return;
+    }
+
+    setCleanupBusy(true);
+    setSendError("");
+    const result =
+      ids.length === 1
+        ? await adminFetchJson(`/api/admin/submissions/swing/${ids[0]}`, { method: "DELETE" })
+        : await adminFetchJson(`/api/admin/submissions/bulk-delete`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ type: "swing", ids }),
+          });
+    setCleanupBusy(false);
+    if (!result.ok) {
+      setSendError(result.userMessage || "Could not delete submission(s).");
+      return;
+    }
+
+    if (selectedId && ids.includes(selectedId)) {
+      setSelectedId(null);
+      setDetail(null);
+    }
+    setSelectedIds((current) => current.filter((id) => !ids.includes(id)));
+    await reloadSwingList();
+  }
+
 
   const handleSendResponse = async () => {
     if (!detail) {
@@ -678,22 +787,93 @@ export default function AdminPanel({ mode = "full" }: AdminPanelProps) {
       ) : (
     <div className="mt-6 grid gap-4 sm:gap-6 lg:grid-cols-[360px_1fr]">
       <aside className="rounded-2xl border border-[#18243a] bg-black/30 p-3 sm:p-4">
+        <div className="space-y-3 border-b border-[#18243a] pb-3">
+          <label className="block text-xs font-semibold uppercase tracking-wide text-zinc-400">
+            Filter by email
+            <div className="mt-1 flex gap-2">
+              <input
+                type="search"
+                value={emailFilterDraft}
+                onChange={(event) => setEmailFilterDraft(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    setEmailFilter(emailFilterDraft.trim());
+                  }
+                }}
+                placeholder="name@email.com"
+                className="w-full rounded-lg border border-[#2b3650] bg-[#0b1324] px-3 py-2 text-sm text-zinc-100"
+              />
+              <button
+                type="button"
+                onClick={() => setEmailFilter(emailFilterDraft.trim())}
+                className="rounded-lg border border-[#2b3650] px-3 py-2 text-xs font-semibold text-zinc-200 hover:border-[#7f9434]"
+              >
+                Apply
+              </button>
+            </div>
+          </label>
+          {tab === "swing" ? (
+            <div className="space-y-2 text-sm text-zinc-300">
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={possibleDuplicatesOnly}
+                  onChange={(event) => setPossibleDuplicatesOnly(event.target.checked)}
+                />
+                Possible duplicates only
+              </label>
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={includeHidden}
+                  onChange={(event) => setIncludeHidden(event.target.checked)}
+                />
+                Show hidden duplicates
+              </label>
+              <div className="flex flex-wrap gap-2 pt-1">
+                <button
+                  type="button"
+                  disabled={cleanupBusy || selectedIds.length === 0}
+                  onClick={() => void permanentlyDeleteIds(selectedIds)}
+                  className="rounded-lg border border-red-500/40 px-3 py-1.5 text-xs font-semibold text-red-200 hover:border-red-400 disabled:opacity-50"
+                >
+                  Delete selected ({selectedIds.length})
+                </button>
+              </div>
+            </div>
+          ) : null}
+        </div>
         <div className="mt-4 space-y-3">
           {loadingList && <p className="text-sm text-zinc-400">Loading submissions...</p>}
           {!loadingList && items.length === 0 && (
             <p className="text-sm text-zinc-400">No submissions yet.</p>
           )}
           {items.map((item) => (
-            <button
+            <div
               key={item.id}
-              type="button"
-              onClick={() => setSelectedId(item.id)}
               className={`w-full rounded-xl border p-3 text-left transition ${
                 selectedId === item.id
                   ? "border-[#22c55e]/70 bg-[#22c55e]/10"
                   : "border-[#2b3650] bg-[#0b1324]/80 hover:border-[#7f9434]"
               }`}
             >
+              {tab === "swing" ? (
+                <label className="mb-2 flex items-center gap-2 text-xs text-zinc-400">
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.includes(item.id)}
+                    onChange={() => toggleSelectedId(item.id)}
+                    onClick={(event) => event.stopPropagation()}
+                  />
+                  Select
+                </label>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => setSelectedId(item.id)}
+                className="w-full text-left"
+              >
               <div className="flex items-center justify-between gap-2">
                 {item.enrollmentId ? (
                   <Link
@@ -749,7 +929,14 @@ export default function AdminPanel({ mode = "full" }: AdminPanelProps) {
               <p className="mt-1 text-xs text-zinc-500">
                 {formatDateTime(item.createdAt)}
               </p>
-            </button>
+              {item.possibleDuplicate ? (
+                <p className="mt-2 text-xs font-semibold text-amber-200">Possible duplicate</p>
+              ) : null}
+              {item.hiddenFromQueue ? (
+                <p className="mt-1 text-xs font-semibold text-zinc-400">Hidden from queue</p>
+              ) : null}
+              </button>
+            </div>
           ))}
         </div>
       </aside>
@@ -833,6 +1020,36 @@ export default function AdminPanel({ mode = "full" }: AdminPanelProps) {
             </div>
 
             <div className="rounded-xl border border-[#2b3650] bg-[#0b1324]/70 p-4">
+              {tab === "swing" ? (
+                <div className="mb-4 flex flex-wrap gap-2">
+                  {detail.possibleDuplicate ? (
+                    <span className="rounded-full bg-amber-500/20 px-2.5 py-1 text-xs font-semibold text-amber-100">
+                      Possible duplicate
+                    </span>
+                  ) : null}
+                  {detail.hiddenFromQueue ? (
+                    <span className="rounded-full bg-zinc-500/20 px-2.5 py-1 text-xs font-semibold text-zinc-200">
+                      Hidden from queue
+                    </span>
+                  ) : null}
+                  <button
+                    type="button"
+                    disabled={cleanupBusy}
+                    onClick={() => void markSelectedAsDuplicate(!(detail.hiddenFromQueue ?? false))}
+                    className="rounded-lg border border-[#2b3650] px-3 py-1.5 text-xs font-semibold text-zinc-100 hover:border-[#7f9434] disabled:opacity-50"
+                  >
+                    {detail.hiddenFromQueue ? "Unhide from queue" : "Mark as duplicate"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={cleanupBusy || !selectedId}
+                    onClick={() => selectedId && void permanentlyDeleteIds([selectedId])}
+                    className="rounded-lg border border-red-500/40 px-3 py-1.5 text-xs font-semibold text-red-200 hover:border-red-400 disabled:opacity-50"
+                  >
+                    Delete permanently
+                  </button>
+                </div>
+              ) : null}
               <h3 className="text-lg font-semibold text-zinc-100">Member Submission Video</h3>
 
               {memberVimeoEmbedUrl ? (
